@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Happy</title>
+    <title>Happy New Year 2027 — Ayshukutti</title>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:wght@700;800&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -76,7 +76,10 @@
         </div>
 
         <div class="music-wrap">
-            <button class="music-btn" id="musicBtn" type="button" onclick="toggleMusic()">🎵 Play Music</button>
+            <div class="controls-row">
+                <button class="music-btn" id="musicBtn" type="button" onclick="toggleMusic()">🎵 Play Music</button>
+                <button class="mood-btn secret-reveal" id="moodBtn" type="button" onclick="toggleMidnightMood()">🌙 Midnight Glow</button>
+            </div>
             <span class="music-note" id="musicNote">Auto-plays at 12:00 AM (tap once if browser blocks)</span>
         </div>
     </div>
@@ -124,10 +127,24 @@
         const statusNote = document.getElementById('statusNote');
         const secretElements = document.querySelectorAll('.secret-reveal');
         const confettiLayer = document.getElementById('confettiLayer');
+        const moodBtn = document.getElementById('moodBtn');
         const slider = document.getElementById('slider');
         const dot0 = document.getElementById('dot0');
         const dot1 = document.getElementById('dot1');
         const swipeHint = document.getElementById('swipeHint');
+
+        // Midnight Mood State (auto-enabled on unlock, user can still toggle)
+        let autoMidnightApplied = false;
+
+        function setMidnightMood(enabled) {
+            document.body.classList.toggle('midnight-mood', enabled);
+            moodBtn.textContent = enabled ? '☀️ Day Glow' : '🌙 Midnight Glow';
+        }
+
+        function toggleMidnightMood() {
+            const nextState = !document.body.classList.contains('midnight-mood');
+            setMidnightMood(nextState);
+        }
 
         // MP3 Audio Controls + Midnight Auto-Play with Tap Fallback
         const bgMusic = document.getElementById('bgMusic');
@@ -147,7 +164,7 @@
             return bgMusic.play().then(() => {
                 pendingAutoPlayOnTap = false;
                 syncMusicUI(true);
-                musicNote.textContent = '♥️🫶🏻';
+                musicNote.textContent = 'Playing music.mp3';
                 return true;
             }).catch(() => {
                 syncMusicUI(false);
@@ -167,7 +184,6 @@
             });
         }
 
-        // If browser blocked auto-play at 12:00 AM, start on the very first touch/click
         document.addEventListener('pointerdown', () => {
             if (pendingAutoPlayOnTap && !isMusicPlaying) {
                 playMusicNow();
@@ -228,8 +244,13 @@
             });
             if (isUnlocked) {
                 startContinuousPopper();
+                if (!autoMidnightApplied) {
+                    autoMidnightApplied = true;
+                    setMidnightMood(true);
+                }
             } else {
                 stopContinuousPopper();
+                setMidnightMood(false);
             }
         }
 
