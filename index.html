@@ -8,21 +8,23 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <!-- Background MP3 Audio -->
+    <!-- Background MP3 Audio (Lock/Countdown) -->
     <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
+    <!-- Unlocked / Inside Letter MP3 Audio -->
+    <audio id="unlockMusic" src="file.mp3" loop preload="auto"></audio>
 
     <!-- Continuous Popper / Confetti Shower (Starts when unlocked) -->
     <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
     <div class="container">
-        <!-- Hidden until midnight Jan 1, 2027 -->
+        <!-- Hidden until targetTime -->
         <div class="tag secret-reveal" id="secretTag">New year, new chapter</div>
         <h1 class="hero-title secret-reveal" id="secretTitle">Happy New Year,<br><span>My Love</span></h1>
 
         <div class="balloons">2027</div>
 
         <div class="paper-card">
-            <!-- Hidden until midnight Jan 1, 2027 -->
+            <!-- Hidden until targetTime -->
             <div class="card-greeting secret-reveal" id="secretGreeting">
                 Happy new year to
                 <strong>Ayshukutti</strong>
@@ -59,7 +61,7 @@
             </div>
 
             <div class="card-footer">
-                <div class="card-sub" id="lockLabel">🔒 Locked until midnight</div>
+                <div class="card-sub" id="lockLabel">🔒 Locked until 1:40 PM</div>
                 <button class="open-btn" id="openBtn" disabled onclick="openLetter()">Locked 🔒</button>
             </div>
         </div>
@@ -71,16 +73,16 @@
                 <div class="time-card"><span id="minutes">00</span><small>MIN</small></div>
                 <div class="time-card"><span id="seconds">00</span><small>SEC</small></div>
             </div>
-            <div class="until-text">until midnight</div>
-            <p class="status-note" id="statusNote">Opens strictly at 12:00 AM on Jan 1, 2027.</p>
+            <div class="until-text">until unlock</div>
+            <p class="status-note" id="statusNote">Opens strictly at 1:40 PM on Dec 26, 2026.</p>
         </div>
 
         <div class="music-wrap">
             <div class="controls-row">
-                <button class="music-btn" id="musicBtn" type="button" onclick="toggleMusic()">🎵 Play Music</button>
+                <button class="music-btn" id="musicBtn" type="button" onclick="toggleMusic()">🎵 Play music.mp3</button>
                 <button class="mood-btn secret-reveal" id="moodBtn" type="button" onclick="toggleMidnightMood()">🌙 Midnight Glow</button>
             </div>
-            <span class="music-note" id="musicNote">Auto-plays at 12:00 AM (tap once if browser blocks)</span>
+            <span class="music-note" id="musicNote">music.mp3 before unlock • file.mp3 after unlock</span>
         </div>
     </div>
 
@@ -119,8 +121,9 @@
     </div>
 
     <script>
-        // Target: Jan 1, 2027 00:00:00 (12:00 AM) local time
-        const targetTime = new Date(2027, 0, 1, 0, 0, 0).getTime();
+        // Target: Dec 26, 2026 13:40:00 (1:40 PM) local time
+        // For real New Year 2027 midnight, use: new Date(2027, 0, 1, 0, 0, 0).getTime()
+        const targetTime = new Date(2026, 11, 26, 13, 40, 0).getTime();
 
         const openBtn = document.getElementById('openBtn');
         const lockLabel = document.getElementById('lockLabel');
@@ -138,7 +141,9 @@
 
         function setMidnightMood(enabled) {
             document.body.classList.toggle('midnight-mood', enabled);
-            moodBtn.textContent = enabled ? '☀️ Day Glow' : '🌙 Midnight Glow';
+            if (moodBtn) {
+                moodBtn.textContent = enabled ? '☀️ Day Glow' : '🌙 Midnight Glow';
+            }
         }
 
         function toggleMidnightMood() {
@@ -146,25 +151,40 @@
             setMidnightMood(nextState);
         }
 
-        // MP3 Audio Controls + Midnight Auto-Play with Tap Fallback
-        const bgMusic = document.getElementById('bgMusic');
+        // Dual MP3 Audio Controls: music.mp3 (locked) -> file.mp3 (unlocked / inside)
+        const lockMusic = document.getElementById('bgMusic');
+        const unlockMusic = document.getElementById('unlockMusic');
         const musicBtn = document.getElementById('musicBtn');
         const musicNote = document.getElementById('musicNote');
+
+        let isUnlockedState = false;
         let isMusicPlaying = false;
-        let autoPlayAttempted = false;
-        let pendingAutoPlayOnTap = false;
+        let unlockAutoPlayAttempted = false;
+        let pendingUnlockAutoPlayOnTap = false;
+
+        function getActiveAudio() {
+            return isUnlockedState ? unlockMusic : lockMusic;
+        }
+
+        function getActiveTrackName() {
+            return isUnlockedState ? 'file.mp3' : 'music.mp3';
+        }
 
         function syncMusicUI(playing) {
             isMusicPlaying = playing;
+            if (!musicBtn) return;
             musicBtn.classList.toggle('playing', playing);
-            musicBtn.textContent = playing ? '⏸️ Pause Music' : '🎵 Play Music';
+            musicBtn.textContent = playing
+                ? `⏸️ Pause ${getActiveTrackName()}`
+                : `🎵 Play ${getActiveTrackName()}`;
         }
 
-        function playMusicNow() {
-            return bgMusic.play().then(() => {
-                pendingAutoPlayOnTap = false;
+        function playAudioElement(audioEl, label) {
+            if (!audioEl) return Promise.resolve(false);
+            return audioEl.play().then(() => {
+                pendingUnlockAutoPlayOnTap = false;
                 syncMusicUI(true);
-                musicNote.textContent = 'Playing music.mp3';
+                if (musicNote) musicNote.textContent = `Playing ${label}`;
                 return true;
             }).catch(() => {
                 syncMusicUI(false);
@@ -172,47 +192,71 @@
             });
         }
 
-        function triggerMidnightAutoPlay() {
-            if (autoPlayAttempted || isMusicPlaying) return;
-            autoPlayAttempted = true;
+        function switchToUnlockMusic(forcePlay = false) {
+            if (lockMusic) {
+                lockMusic.pause();
+                lockMusic.currentTime = 0;
+            }
 
-            playMusicNow().then((ok) => {
+            if (unlockAutoPlayAttempted && !forcePlay && isMusicPlaying) return;
+            unlockAutoPlayAttempted = true;
+
+            playAudioElement(unlockMusic, 'file.mp3').then((ok) => {
                 if (!ok) {
-                    pendingAutoPlayOnTap = true;
-                    musicNote.textContent = 'Tap anywhere to start music.mp3 ✨';
+                    pendingUnlockAutoPlayOnTap = true;
+                    if (musicNote) musicNote.textContent = 'Tap anywhere to start file.mp3 ✨';
                 }
             });
         }
 
+        // Fallback: if browser blocks auto-play at zero, start file.mp3 on first tap/click
         document.addEventListener('pointerdown', () => {
-            if (pendingAutoPlayOnTap && !isMusicPlaying) {
-                playMusicNow();
+            if (pendingUnlockAutoPlayOnTap && isUnlockedState && !isMusicPlaying) {
+                playAudioElement(unlockMusic, 'file.mp3');
             }
         }, { passive: true });
 
         function toggleMusic() {
-            if (isMusicPlaying) {
-                bgMusic.pause();
-                pendingAutoPlayOnTap = false;
+            const activeAudio = getActiveAudio();
+            const otherAudio = isUnlockedState ? lockMusic : unlockMusic;
+            if (otherAudio) otherAudio.pause();
+            if (!activeAudio) return;
+
+            if (!activeAudio.paused) {
+                activeAudio.pause();
+                pendingUnlockAutoPlayOnTap = false;
                 syncMusicUI(false);
                 return;
             }
 
-            playMusicNow().then((ok) => {
-                if (!ok) {
-                    musicNote.textContent = 'music.mp3 not found or blocked by browser';
+            playAudioElement(activeAudio, getActiveTrackName()).then((ok) => {
+                if (!ok && musicNote) {
+                    musicNote.textContent = `${getActiveTrackName()} not found or blocked by browser`;
                 }
             });
         }
 
-        bgMusic.addEventListener('error', () => {
-            musicNote.textContent = 'Add music.mp3 to the same folder as index.html';
-        });
+        if (lockMusic) {
+            lockMusic.addEventListener('error', () => {
+                if (!isUnlockedState && musicNote) {
+                    musicNote.textContent = 'Add music.mp3 to the same folder as index.html';
+                }
+            });
+        }
+
+        if (unlockMusic) {
+            unlockMusic.addEventListener('error', () => {
+                if (isUnlockedState && musicNote) {
+                    musicNote.textContent = 'Add file.mp3 to the same folder as index.html';
+                }
+            });
+        }
 
         // Continuous Popper / Confetti Shower
         let confettiCreated = false;
 
         function startContinuousPopper() {
+            if (!confettiLayer) return;
             confettiLayer.classList.add('active');
             if (confettiCreated) return;
             confettiCreated = true;
@@ -235,7 +279,7 @@
         }
 
         function stopContinuousPopper() {
-            confettiLayer.classList.remove('active');
+            if (confettiLayer) confettiLayer.classList.remove('active');
         }
 
         function setSecretVisibility(isUnlocked) {
@@ -259,20 +303,29 @@
             const diff = targetTime - now;
 
             if (diff <= 0) {
+                const justUnlocked = !isUnlockedState;
+                isUnlockedState = true;
+
                 document.getElementById('days').textContent = '00';
                 document.getElementById('hours').textContent = '00';
                 document.getElementById('minutes').textContent = '00';
                 document.getElementById('seconds').textContent = '00';
 
                 setSecretVisibility(true);
-                triggerMidnightAutoPlay();
                 openBtn.disabled = false;
                 openBtn.textContent = 'open ↗';
                 lockLabel.textContent = '✨ Unlocked for New Year!';
-                statusNote.textContent = 'Midnight has arrived — tap open to read your letter.';
+                statusNote.textContent = 'Time reached — tap open to read your letter.';
+
+                if (justUnlocked) {
+                    switchToUnlockMusic(false);
+                } else if (!isMusicPlaying) {
+                    syncMusicUI(false);
+                }
                 return;
             }
 
+            isUnlockedState = false;
             setSecretVisibility(false);
 
             const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -287,15 +340,19 @@
 
             openBtn.disabled = true;
             openBtn.textContent = 'Locked 🔒';
+            if (unlockMusic && unlockMusic.paused && lockMusic) {
+                syncMusicUI(!lockMusic.paused);
+            }
         }
 
         function openLetter() {
             if (Date.now() < targetTime) {
-                alert('This letter can only be opened at 12:00 AM on January 1, 2027!');
+                alert('This letter can only be opened at 1:40 PM on December 26, 2026!');
                 return;
             }
             document.getElementById('overlay').classList.add('show');
             goToSlide(0);
+            switchToUnlockMusic(true);
         }
 
         function closeLetter() {
