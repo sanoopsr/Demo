@@ -121,7 +121,7 @@
             </div>
 
             <div class="card-footer">
-                <div class="card-sub" id="lockLabel">🔒 Locked until 11:34 PM</div>
+                <div class="card-sub" id="lockLabel">🔒 Locked until midnight</div>
                 <button class="open-btn" id="openBtn" disabled onclick="openLetter()">Locked 🔒</button>
             </div>
         </div>
@@ -133,14 +133,13 @@
                 <div class="time-card"><span id="minutes">00</span><small>MIN</small></div>
                 <div class="time-card"><span id="seconds">00</span><small>SEC</small></div>
             </div>
-            <div class="until-text">until unlock</div>
-            <p class="status-note" id="statusNote">Opens strictly at 11:34 PM on Dec 26, 2026.</p>
+            <div class="until-text">until midnight</div>
+            <p class="status-note" id="statusNote">Opens strictly at 12:00 AM on Jan 1, 2027.</p>
         </div>
 
         <div class="music-wrap">
             <div class="controls-row">
                 <button class="music-btn" id="musicBtn" type="button" onclick="toggleMusic()">🎵 Play music</button>
-                <button class="mood-btn secret-reveal" id="moodBtn" type="button" onclick="toggleMidnightMood()">🌙 Midnight Glow</button>
             </div>
             <span class="music-note" id="musicNote">Hello ayshummaa💋🩵</span>
         </div>
@@ -181,35 +180,20 @@
     </div>
 
     <script>
-        // Target: Dec 26, 2026 23:34:00 (11:34 PM) local time
-        // For real New Year 2027 midnight, use: new Date(2027, 0, 1, 0, 0, 0).getTime()
-        const targetTime = new Date(2026, 11, 26, 23, 34, 0).getTime();
+        // Target: Jan 1, 2027 00:00:00 (12:00 AM) local time
+        const targetTime = new Date(2027, 0, 1, 0, 0, 0).getTime();
 
         const openBtn = document.getElementById('openBtn');
         const lockLabel = document.getElementById('lockLabel');
         const statusNote = document.getElementById('statusNote');
         const secretElements = document.querySelectorAll('.secret-reveal');
         const confettiLayer = document.getElementById('confettiLayer');
-        const moodBtn = document.getElementById('moodBtn');
         const slider = document.getElementById('slider');
         const dot0 = document.getElementById('dot0');
         const dot1 = document.getElementById('dot1');
         const swipeHint = document.getElementById('swipeHint');
 
         const customMusicCaption = 'Hello ayshummaa💋🩵';
-        let autoMidnightApplied = false;
-
-        function setMidnightMood(enabled) {
-            document.body.classList.toggle('midnight-mood', enabled);
-            if (moodBtn) {
-                moodBtn.textContent = enabled ? '☀️ Day Glow' : '🌙 Midnight Glow';
-            }
-        }
-
-        function toggleMidnightMood() {
-            const nextState = !document.body.classList.contains('midnight-mood');
-            setMidnightMood(nextState);
-        }
 
         // Dual MP3 Audio Controls: music.mp3 (locked) -> file.mp3 (unlocked / inside)
         const lockMusic = document.getElementById('bgMusic');
@@ -325,13 +309,8 @@
             });
             if (isUnlocked) {
                 startContinuousPopper();
-                if (!autoMidnightApplied) {
-                    autoMidnightApplied = true;
-                    setMidnightMood(true);
-                }
             } else {
                 stopContinuousPopper();
-                setMidnightMood(false);
             }
         }
 
@@ -352,7 +331,7 @@
                 openBtn.disabled = false;
                 openBtn.textContent = 'open ↗';
                 lockLabel.textContent = '✨ Unlocked for New Year!';
-                statusNote.textContent = 'Time reached — tap open to read your letter.';
+                statusNote.textContent = 'Midnight has arrived — tap open to read your letter.';
 
                 if (justUnlocked) {
                     switchToUnlockMusic(false);
@@ -384,7 +363,7 @@
 
         function openLetter() {
             if (Date.now() < targetTime) {
-                alert('This letter can only be opened at 11:34 PM on December 26, 2026!');
+                alert('This letter can only be opened at 12:00 AM on January 1, 2027!');
                 return;
             }
             document.getElementById('overlay').classList.add('show');
