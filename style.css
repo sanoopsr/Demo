@@ -17,7 +17,7 @@ body {
     position: relative;
 }
 
-/* Festive Decor Layer (String lights, hanging baubles, wine glasses) */
+/* Festive Decor Layer: String Lights, Hanging Baubles, Wine Glasses */
 .festive-decor {
     position: fixed;
     inset: 0;
@@ -32,7 +32,7 @@ body {
     width: 52%;
     max-width: 320px;
     height: auto;
-    opacity: 0.9;
+    opacity: 0.92;
 }
 
 .lights-left {
@@ -46,6 +46,7 @@ body {
 
 .bulb-glow {
     animation: bulbTwinkle 2.4s ease-in-out infinite alternate;
+    transform-origin: center;
 }
 
 .bulb-glow.delay-1 { animation-delay: 0.5s; }
@@ -54,7 +55,7 @@ body {
 
 @keyframes bulbTwinkle {
     0% { opacity: 0.45; transform: scale(0.92); }
-    100% { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 1; transform: scale(1.16); }
 }
 
 .bauble-hang {
