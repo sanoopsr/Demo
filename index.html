@@ -6,54 +6,6 @@
     <title>Happy New Year 2027 — Ayshukutti</title>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:wght@700;800&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <style>
-        .voice-controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            margin-bottom: 12px;
-        }
-        .voice-btn {
-            background: #c9184a;
-            color: #fff;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 999px;
-            font-family: 'Poppins', sans-serif;
-            font-size: 0.82rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.15s ease, opacity 0.2s ease;
-        }
-        .voice-btn.secondary {
-            background: #fde8e4;
-            color: #c9184a;
-            border: 1px solid #f3c4cf;
-        }
-        .voice-btn:hover { transform: translateY(-1px); }
-        .voice-status {
-            font-size: 0.78rem;
-            color: #6d4c56;
-            width: 100%;
-            margin-top: 2px;
-        }
-        .type-word {
-            display: inline;
-        }
-        .type-cursor::after {
-            content: '|';
-            display: inline-block;
-            margin-left: 2px;
-            color: #c9184a;
-            animation: blinkCursor 0.75s infinite;
-        }
-        .type-cursor.done::after { content: ''; }
-        @keyframes blinkCursor {
-            0%, 49% { opacity: 1; }
-            50%, 100% { opacity: 0; }
-        }
-    </style>
 </head>
 <body>
     <!-- Background MP3 Audio (Lock/Countdown) -->
@@ -73,8 +25,7 @@
             <circle class="bulb-glow delay-3" cx="205" cy="44" r="6" fill="#f7a8b8" />
             <circle class="bulb-glow delay-1" cx="268" cy="30" r="6" fill="#ffe4a3" />
         </svg>
-
-        <svg class="lights-wire lights-right" viewBox="0 0 320 120" fill="none">
+ <svg class="lights-wire lights-right" viewBox="0 0 320 120" fill="none">
             <path d="M-10 8 Q80 86 165 36 T325 18" stroke="#c97b84" stroke-width="2" />
             <circle class="bulb-glow delay-2" cx="35" cy="44" r="6" fill="#ffe4a3" />
             <circle class="bulb-glow" cx="85" cy="68" r="6" fill="#ff9eb5" />
@@ -122,8 +73,7 @@
             <path d="M62 10 L46 24 L46 40 M37 40 H55" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
         </svg>
     </div>
-
-    <!-- Continuous Popper / Confetti Shower (Starts when unlocked) -->
+<!-- Continuous Popper / Confetti Shower (Starts when unlocked) -->
     <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
     <div class="container">
@@ -200,12 +150,12 @@
                 <button class="close-btn" onclick="closeLetter()">×</button>
             </div>
 
-            <div class="slider" id="slider">
+ <div class="slider" id="slider">
                 <div class="slide">
                     <div class="voice-controls">
                         <button class="voice-btn" id="voiceBtn" type="button" onclick="toggleVoiceLetter()">🎙️ Start reading & type</button>
                         <button class="voice-btn secondary" type="button" onclick="replayVoiceLetter()">🔁 Replay</button>
-                        <div class="voice-status" id="voiceStatus">Tap "Start reading & type" when you're ready to speak.</div>
+                        <div class="voice-status" id="voiceStatus">Tap "Start reading & type" when you are ready to speak.</div>
                     </div>
                     <h3 id="letterHeading"></h3>
                     <p id="letterP1"></p>
@@ -254,7 +204,6 @@
         const voiceBtn = document.getElementById('voiceBtn');
         const voiceStatus = document.getElementById('voiceStatus');
 
-        // Letter sections split into words so each word & letter appears naturally
         const letterParts = [
             { el: document.getElementById('letterHeading'), text: 'Dearest Ayshu,' },
             { el: document.getElementById('letterP1'), text: 'As the new year lights fill the sky tonight, my heart fills up thinking about our journey together. 🌟' },
@@ -273,7 +222,6 @@
         });
         const totalChars = partMeta.reduce((sum, p) => sum + p.charCount, 0);
 
-        // Leave a slight tail buffer so words don't finish too early before the voice ends
         const SYNC_TAIL_RATIO = 0.94;
         const FALLBACK_MS_PER_CHAR = 85;
 
@@ -288,8 +236,7 @@
             });
             fallbackCharIndex = 0;
         }
-
-        function buildPartHTML(tokens, visibleChars) {
+function buildPartHTML(tokens, visibleChars) {
             let remaining = visibleChars;
             let html = '';
             let hasCursor = false;
@@ -345,7 +292,6 @@
                     p.el.classList.add('done');
                 });
             } else if (activePartIndex === -1 && count > 0 && count < totalChars) {
-                // Cursor at space between words
                 const lastShown = [...partMeta].reverse().find((p) => p.el.innerHTML.length > 0);
                 if (lastShown && !lastShown.el.querySelector('.type-cursor')) {
                     lastShown.el.innerHTML += '<span class="type-cursor"></span>';
@@ -410,4 +356,218 @@
                 voiceStatus.textContent = 'Finished — tap Replay to read again.';
             } else {
                 voiceBtn.textContent = '🎙️ Start reading & type';
-                voiceStatus.textContent = 'Tap "Start reading & type" when you are ready t
+                voiceStatus.textContent = 'Tap "Start reading & type" when you are ready to speak.';
+            }
+        }
+
+        function toggleVoiceLetter() {
+            if (!voiceAudio.paused) {
+                voiceAudio.pause();
+                isVoicePausedByUser = true;
+                stopSyncTimer();
+                duckUnlockMusic(false);
+                syncVoiceButton('paused');
+                return;
+            }
+
+            if (isVoicePausedByUser && voiceAudio.currentTime > 0 && !voiceAudio.ended) {
+                isVoicePausedByUser = false;
+                duckUnlockMusic(true);
+                voiceAudio.play().then(() => {
+                    syncVoiceButton('playing');
+                    startSyncedReading();
+                }).catch(() => {
+                    syncVoiceButton('playing');
+                    startSyncedReading();
+                });
+                return;
+            }
+
+            replayVoiceLetter();
+        }
+
+function replayVoiceLetter() {
+            stopSyncTimer();
+            clearLetterText();
+            isVoicePausedByUser = false;
+            voiceAudio.currentTime = 0;
+            duckUnlockMusic(true);
+            syncVoiceButton('playing');
+
+            voiceAudio.play().then(() => {
+                startSyncedReading();
+            }).catch(() => {
+                voiceStatus.textContent = 'voice.mp3 not found — typing at steady reading pace.';
+                startSyncedReading();
+            });
+        }
+
+        voiceAudio.addEventListener('ended', () => {
+            renderCharsUpTo(totalChars, true);
+            stopSyncTimer();
+            duckUnlockMusic(false);
+            isVoicePausedByUser = false;
+            syncVoiceButton('done');
+        });
+
+        let isUnlockedState = false;
+        let isMusicPlaying = false;
+        let unlockAutoPlayAttempted = false;
+        let pendingUnlockAutoPlayOnTap = false;
+
+        function getActiveAudio() { return isUnlockedState ? unlockMusic : lockMusic; }
+
+        function syncMusicUI(playing) {
+            isMusicPlaying = playing;
+            if (!musicBtn) return;
+            musicBtn.classList.toggle('playing', playing);
+            musicBtn.textContent = playing ? '⏸️ Pause music' : '🎵 Play music';
+        }
+
+        function playAudioElement(audioEl) {
+            if (!audioEl) return Promise.resolve(false);
+            return audioEl.play().then(() => {
+                pendingUnlockAutoPlayOnTap = false;
+                syncMusicUI(true);
+                if (musicNote) musicNote.textContent = customMusicCaption;
+                return true;
+            }).catch(() => {
+                syncMusicUI(false);
+                return false;
+            });
+        }
+
+        function switchToUnlockMusic(forcePlay = false) {
+            if (lockMusic) {
+                lockMusic.pause();
+                lockMusic.currentTime = 0;
+            }
+            if (unlockAutoPlayAttempted && !forcePlay && isMusicPlaying) return;
+            unlockAutoPlayAttempted = true;
+            playAudioElement(unlockMusic).then((ok) => {
+                if (!ok) {
+                    pendingUnlockAutoPlayOnTap = true;
+                    if (musicNote) musicNote.textContent = customMusicCaption;
+                }
+            });
+        }
+
+        document.addEventListener('pointerdown', () => {
+            if (pendingUnlockAutoPlayOnTap && isUnlockedState && !isMusicPlaying) {
+                playAudioElement(unlockMusic);
+            }
+        }, { passive: true });
+
+        function toggleMusic() {
+            const activeAudio = getActiveAudio();
+            const otherAudio = isUnlockedState ? lockMusic : unlockMusic;
+            if (otherAudio) otherAudio.pause();
+            if (!activeAudio) return;
+
+            if (!activeAudio.paused) {
+                activeAudio.pause();
+                pendingUnlockAutoPlayOnTap = false;
+                syncMusicUI(false);
+                return;
+            }
+            playAudioElement(activeAudio).then((ok) => {
+                if (!ok && musicNote) musicNote.textContent = 'Audio unavailable in browser';
+            });
+        }
+
+        let confettiCreated = false;
+        function startContinuousPopper() {
+            if (!confettiLayer) return;
+            confettiLayer.classList.add('active');
+            if (confettiCreated) return;
+            confettiCreated = true;
+            const particles = ['🎉', '🎊', '❤️', '💖', '✨', '🥳', '💕'];
+            for (let i = 0; i < 34; i++) {
+                const piece = document.createElement('span');
+                piece.className = 'confetti-piece';
+                piece.textContent = particles[i % particles.length];
+                piece.style.left = `${Math.random() * 100}%`;
+                piece.style.fontSize = `${0.95 + Math.random() * 0.9}rem`;
+                piece.style.animationDuration = `${3.5 + Math.random() * 3.5}s`;
+                piece.style.animationDelay = `${Math.random() * 3}s`;
+                piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 90}px`);
+                piece.style.setProperty('--spin', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg`);
+                confettiLayer.appendChild(piece);
+            }
+        }
+
+        function setSecretVisibility(isUnlocked) {
+            secretElements.forEach((el) => el.classList.toggle('unlocked', isUnlocked));
+            if (isUnlocked) startContinuousPopper();
+            else confettiLayer.classList.remove('active');
+        }
+
+        function updateCountdown() {
+            const diff = targetTime - Date.now();
+            if (diff <= 0) {
+                const justUnlocked = !isUnlockedState;
+                isUnlockedState = true;
+                ['days', 'hours', 'minutes', 'seconds'].forEach((id) => document.getElementById(id).textContent = '00');
+                setSecretVisibility(true);
+                openBtn.disabled = false;
+                openBtn.textContent = 'open ↗';
+                lockLabel.textContent = '✨ Unlocked for New Year!';
+                statusNote.textContent = 'Midnight has arrived — tap open to read your letter.';
+                if (justUnlocked) switchToUnlockMusic(false);
+                else if (!isMusicPlaying) syncMusicUI(false);
+                return;
+            }
+            isUnlockedState = false;
+            setSecretVisibility(false);
+            document.getElementById('days').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+            document.getElementById('hours').textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+            document.getElementById('minutes').textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+            document.getElementById('seconds').textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+            openBtn.disabled = true;
+            openBtn.textContent = 'Locked 🔒';
+            if (unlockMusic.paused) syncMusicUI(!lockMusic.paused);
+        }
+
+function openLetter() {
+            if (Date.now() < targetTime) {
+                alert('This letter can only be opened at 12:00 AM on January 1, 2027!');
+                return;
+            }
+            document.getElementById('overlay').classList.add('show');
+            goToSlide(0);
+            switchToUnlockMusic(true);
+
+            voiceAudio.pause();
+            voiceAudio.currentTime = 0;
+            isVoicePausedByUser = false;
+            stopSyncTimer();
+            clearLetterText();
+            duckUnlockMusic(false);
+            syncVoiceButton('idle');
+        }
+
+        function closeLetter() {
+            document.getElementById('overlay').classList.remove('show');
+            voiceAudio.pause();
+            stopSyncTimer();
+            duckUnlockMusic(false);
+            isVoicePausedByUser = false;
+            syncVoiceButton('idle');
+        }
+
+        function goToSlide(index) {
+            slider.scrollTo({ left: slider.clientWidth * index, behavior: 'smooth' });
+        }
+
+        slider.addEventListener('scroll', () => {
+            const isSecond = slider.scrollLeft > slider.clientWidth / 2;
+            dot0.classList.toggle('active', !isSecond);
+            dot1.classList.toggle('active', isSecond);
+            swipeHint.textContent = isSecond ? '← Swipe right to read letter' : 'Swipe left for a surprise →';
+        });
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
