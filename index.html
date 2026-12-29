@@ -6,12 +6,62 @@
     <title>Happy New Year 2027 — Ayshukutti</title>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:wght@700;800&family=Poppins:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <style>
+        .voice-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .voice-btn {
+            background: #c9184a;
+            color: #fff;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 999px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+        .voice-btn.secondary {
+            background: #fde8e4;
+            color: #c9184a;
+            border: 1px solid #f3c4cf;
+        }
+        .voice-btn:hover { transform: translateY(-1px); }
+        .voice-status {
+            font-size: 0.78rem;
+            color: #6d4c56;
+            width: 100%;
+            margin-top: 2px;
+        }
+        .type-word {
+            display: inline;
+        }
+        .type-cursor::after {
+            content: '|';
+            display: inline-block;
+            margin-left: 2px;
+            color: #c9184a;
+            animation: blinkCursor 0.75s infinite;
+        }
+        .type-cursor.done::after { content: ''; }
+        @keyframes blinkCursor {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+    </style>
 </head>
 <body>
     <!-- Background MP3 Audio (Lock/Countdown) -->
     <audio id="bgMusic" src="music.mp3" loop preload="auto"></audio>
     <!-- Unlocked / Inside Letter MP3 Audio -->
     <audio id="unlockMusic" src="file.mp3" loop preload="auto"></audio>
+    <!-- Your Recorded Voice Note Reading the Letter -->
+    <audio id="voiceNoteAudio" src="voice.mp3" preload="metadata"></audio>
 
     <!-- Festive Decorations: String Lights, Hanging Ornaments & Wine Glasses -->
     <div class="festive-decor" aria-hidden="true">
@@ -77,20 +127,17 @@
     <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
 
     <div class="container">
-        <!-- Hidden until unlock time -->
         <div class="tag secret-reveal" id="secretTag">New year, new chapter</div>
         <h1 class="hero-title secret-reveal" id="secretTitle">Happy New Year,<br><span>My Love</span></h1>
 
         <div class="balloons">2027</div>
 
         <div class="paper-card">
-            <!-- Hidden until unlock time -->
             <div class="card-greeting secret-reveal" id="secretGreeting">
                 Happy new year to
                 <strong>Ayshukutti</strong>
             </div>
 
-            <!-- Walking Panda & Heart Popper Loop Animation -->
             <div class="panda-track" aria-hidden="true">
                 <div class="panda-walker">
                     <svg class="panda-svg" viewBox="0 0 80 80">
@@ -112,12 +159,12 @@
                     <span class="popper-cone">🎉</span>
                 </div>
 
-                <span class="falling-heart fh1">♥️</span>
-                <span class="falling-heart fh2">💝</span>
-                <span class="falling-heart fh3">🩵</span>
+                <span class="falling-heart fh1">❤️</span>
+                <span class="falling-heart fh2">💖</span>
+                <span class="falling-heart fh3">💕</span>
                 <span class="falling-heart fh4">💗</span>
-                <span class="falling-heart fh5">💜</span>
-                <span class="falling-heart fh6">💙</span>
+                <span class="falling-heart fh5">❤️</span>
+                <span class="falling-heart fh6">💓</span>
             </div>
 
             <div class="card-footer">
@@ -145,7 +192,7 @@
         </div>
     </div>
 
-    <!-- Letter Modal with Swipe (1st: Letter, 2nd: Photo) -->
+    <!-- Letter Modal with Swipe (1st: Letter + Voice Typewriter, 2nd: Photo) -->
     <div class="overlay" id="overlay" onclick="closeLetter()">
         <div class="letter-modal" onclick="event.stopPropagation()">
             <div class="modal-header">
@@ -155,11 +202,16 @@
 
             <div class="slider" id="slider">
                 <div class="slide">
-                    <h3>Dearest Ayshu,</h3>
-                    <p>As the new year lights fill the sky tonight, my heart fills up thinking about our journey together. 🌟</p>
-                    <p>After all the distance between us, coming back together has made me love you even more deeply than before. Thank you for holding my hand and returning to me, and for giving our love a fresh start. You aren't just my love — you are my peace, my happiness, and the greatest gift life has given back to me.</p>
-                    <p>May 2027 be a celebration of our new beginning. I promise I will never let go of your hand again, and I will love you and hold you closer through every passing season.</p>
-                    <div class="signature">Happy New Year, My Love 🩵</div>
+                    <div class="voice-controls">
+                        <button class="voice-btn" id="voiceBtn" type="button" onclick="toggleVoiceLetter()">🎙️ Start reading & type</button>
+                        <button class="voice-btn secondary" type="button" onclick="replayVoiceLetter()">🔁 Replay</button>
+                        <div class="voice-status" id="voiceStatus">Tap "Start reading & type" when you're ready to speak.</div>
+                    </div>
+                    <h3 id="letterHeading"></h3>
+                    <p id="letterP1"></p>
+                    <p id="letterP2"></p>
+                    <p id="letterP3"></p>
+                    <div class="signature" id="letterSignature"></div>
                 </div>
 
                 <div class="slide photo-slide">
@@ -180,7 +232,6 @@
     </div>
 
     <script>
-        // Target: Jan 1, 2027 00:00:00 (12:00 AM) local time
         const targetTime = new Date(2027, 0, 1, 0, 0, 0).getTime();
 
         const openBtn = document.getElementById('openBtn');
@@ -195,202 +246,168 @@
 
         const customMusicCaption = 'Hello ayshummaa💋🩵';
 
-        // Dual MP3 Audio Controls: music.mp3 (locked) -> file.mp3 (unlocked / inside)
         const lockMusic = document.getElementById('bgMusic');
         const unlockMusic = document.getElementById('unlockMusic');
+        const voiceAudio = document.getElementById('voiceNoteAudio');
         const musicBtn = document.getElementById('musicBtn');
         const musicNote = document.getElementById('musicNote');
+        const voiceBtn = document.getElementById('voiceBtn');
+        const voiceStatus = document.getElementById('voiceStatus');
 
-        let isUnlockedState = false;
-        let isMusicPlaying = false;
-        let unlockAutoPlayAttempted = false;
-        let pendingUnlockAutoPlayOnTap = false;
+        // Letter sections split into words so each word & letter appears naturally
+        const letterParts = [
+            { el: document.getElementById('letterHeading'), text: 'Dearest Ayshu,' },
+            { el: document.getElementById('letterP1'), text: 'As the new year lights fill the sky tonight, my heart fills up thinking about our journey together. 🌟' },
+            { el: document.getElementById('letterP2'), text: "After all the distance between us, coming back together has made me love you even more deeply than before. Thank you for holding my hand and returning to me, and for giving our love a fresh start. You aren't just my love — you are my peace, my happiness, and the greatest gift life has given back to me." },
+            { el: document.getElementById('letterP3'), text: 'May 2027 be a celebration of our new beginning. I promise I will never let go of your hand again, and I will love you and hold you closer through every passing season.' },
+            { el: document.getElementById('letterSignature'), text: 'Happy New Year, My Love ❤️' }
+        ];
 
-        function getActiveAudio() {
-            return isUnlockedState ? unlockMusic : lockMusic;
-        }
-
-        function syncMusicUI(playing) {
-            isMusicPlaying = playing;
-            if (!musicBtn) return;
-            musicBtn.classList.toggle('playing', playing);
-            musicBtn.textContent = playing ? '⏸️ Pause music' : '🎵 Play music';
-        }
-
-        function playAudioElement(audioEl) {
-            if (!audioEl) return Promise.resolve(false);
-            return audioEl.play().then(() => {
-                pendingUnlockAutoPlayOnTap = false;
-                syncMusicUI(true);
-                if (musicNote) musicNote.textContent = customMusicCaption;
-                return true;
-            }).catch(() => {
-                syncMusicUI(false);
-                return false;
-            });
-        }
-
-        function switchToUnlockMusic(forcePlay = false) {
-            if (lockMusic) {
-                lockMusic.pause();
-                lockMusic.currentTime = 0;
-            }
-
-            if (unlockAutoPlayAttempted && !forcePlay && isMusicPlaying) return;
-            unlockAutoPlayAttempted = true;
-
-            playAudioElement(unlockMusic).then((ok) => {
-                if (!ok) {
-                    pendingUnlockAutoPlayOnTap = true;
-                    if (musicNote) musicNote.textContent = customMusicCaption;
-                }
-            });
-        }
-
-        document.addEventListener('pointerdown', () => {
-            if (pendingUnlockAutoPlayOnTap && isUnlockedState && !isMusicPlaying) {
-                playAudioElement(unlockMusic);
-            }
-        }, { passive: true });
-
-        function toggleMusic() {
-            const activeAudio = getActiveAudio();
-            const otherAudio = isUnlockedState ? lockMusic : unlockMusic;
-            if (otherAudio) otherAudio.pause();
-            if (!activeAudio) return;
-
-            if (!activeAudio.paused) {
-                activeAudio.pause();
-                pendingUnlockAutoPlayOnTap = false;
-                syncMusicUI(false);
-                return;
-            }
-
-            playAudioElement(activeAudio).then((ok) => {
-                if (!ok && musicNote) {
-                    musicNote.textContent = 'Audio unavailable in browser';
-                }
-            });
-        }
-
-        // Continuous Popper / Confetti Shower
-        let confettiCreated = false;
-
-        function startContinuousPopper() {
-            if (!confettiLayer) return;
-            confettiLayer.classList.add('active');
-            if (confettiCreated) return;
-            confettiCreated = true;
-
-            const particles = ['🩵', '🎊', '🌝', '🐼', '✨', '💋', '💕'];
-            const count = 34;
-
-            for (let i = 0; i < count; i++) {
-                const piece = document.createElement('span');
-                piece.className = 'confetti-piece';
-                piece.textContent = particles[i % particles.length];
-                piece.style.left = `${Math.random() * 100}%`;
-                piece.style.fontSize = `${0.95 + Math.random() * 0.9}rem`;
-                piece.style.animationDuration = `${3.5 + Math.random() * 3.5}s`;
-                piece.style.animationDelay = `${Math.random() * 3}s`;
-                piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 90}px`);
-                piece.style.setProperty('--spin', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg`);
-                confettiLayer.appendChild(piece);
-            }
-        }
-
-        function stopContinuousPopper() {
-            if (confettiLayer) confettiLayer.classList.remove('active');
-        }
-
-        function setSecretVisibility(isUnlocked) {
-            secretElements.forEach((el) => {
-                el.classList.toggle('unlocked', isUnlocked);
-            });
-            if (isUnlocked) {
-                startContinuousPopper();
-            } else {
-                stopContinuousPopper();
-            }
-        }
-
-        function updateCountdown() {
-            const now = Date.now();
-            const diff = targetTime - now;
-
-            if (diff <= 0) {
-                const justUnlocked = !isUnlockedState;
-                isUnlockedState = true;
-
-                document.getElementById('days').textContent = '00';
-                document.getElementById('hours').textContent = '00';
-                document.getElementById('minutes').textContent = '00';
-                document.getElementById('seconds').textContent = '00';
-
-                setSecretVisibility(true);
-                openBtn.disabled = false;
-                openBtn.textContent = 'open ↗';
-                lockLabel.textContent = '✨ Unlocked for New Year!';
-                statusNote.textContent = 'Midnight has arrived — tap open to read your letter.';
-
-                if (justUnlocked) {
-                    switchToUnlockMusic(false);
-                } else if (!isMusicPlaying) {
-                    syncMusicUI(false);
-                }
-                return;
-            }
-
-            isUnlockedState = false;
-            setSecretVisibility(false);
-
-            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-            const minutes = Math.floor((diff / (1000 * 60)) % 60);
-            const seconds = Math.floor((diff / 1000) % 60);
-
-            document.getElementById('days').textContent = String(days).padStart(2, '0');
-            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
-            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
-            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
-
-            openBtn.disabled = true;
-            openBtn.textContent = 'Locked 🔒';
-            if (unlockMusic && unlockMusic.paused && lockMusic) {
-                syncMusicUI(!lockMusic.paused);
-            }
-        }
-
-        function openLetter() {
-            if (Date.now() < targetTime) {
-                alert('This letter can only be opened at 12:00 AM on January 1, 2027!');
-                return;
-            }
-            document.getElementById('overlay').classList.add('show');
-            goToSlide(0);
-            switchToUnlockMusic(true);
-        }
-
-        function closeLetter() {
-            document.getElementById('overlay').classList.remove('show');
-        }
-
-        function goToSlide(index) {
-            slider.scrollTo({
-                left: slider.clientWidth * index,
-                behavior: 'smooth'
-            });
-        }
-
-        slider.addEventListener('scroll', () => {
-            const isSecond = slider.scrollLeft > slider.clientWidth / 2;
-            dot0.classList.toggle('active', !isSecond);
-            dot1.classList.toggle('active', isSecond);
-            swipeHint.textContent = isSecond ? '← Swipe right to read letter' : 'Swipe left for a surprise →';
+        const partMeta = letterParts.map((part) => {
+            const tokens = part.text.split(/(\s+)/);
+            return {
+                el: part.el,
+                tokens,
+                charCount: part.text.length
+            };
         });
+        const totalChars = partMeta.reduce((sum, p) => sum + p.charCount, 0);
 
-        updateCountdown();
-        setInterval(updateCountdown, 1000);
-    </script>
-</body>
-</html>
+        // Leave a slight tail buffer so words don't finish too early before the voice ends
+        const SYNC_TAIL_RATIO = 0.94;
+        const FALLBACK_MS_PER_CHAR = 85;
+
+        let syncTimer = null;
+        let fallbackCharIndex = 0;
+        let isVoicePausedByUser = false;
+
+        function clearLetterText() {
+            partMeta.forEach((p) => {
+                p.el.innerHTML = '';
+                p.el.classList.remove('type-cursor', 'done');
+            });
+            fallbackCharIndex = 0;
+        }
+
+        function buildPartHTML(tokens, visibleChars) {
+            let remaining = visibleChars;
+            let html = '';
+            let hasCursor = false;
+
+            for (let i = 0; i < tokens.length; i++) {
+                const token = tokens[i];
+                if (remaining <= 0) break;
+
+                if (/^\s+$/.test(token)) {
+                    html += token;
+                    remaining -= token.length;
+                } else if (remaining >= token.length) {
+                    html += `<span class="type-word">${token}</span>`;
+                    remaining -= token.length;
+                } else {
+                    const partial = token.slice(0, remaining);
+                    html += `<span class="type-word type-cursor">${partial}</span>`;
+                    hasCursor = true;
+                    remaining = 0;
+                }
+            }
+
+            return { html, hasCursor };
+        }
+
+        function renderCharsUpTo(count, finalize = false) {
+            let remaining = Math.max(0, Math.min(totalChars, count));
+            let activePartIndex = -1;
+
+            partMeta.forEach((p, idx) => {
+                if (remaining <= 0) {
+                    p.el.innerHTML = '';
+                    p.el.classList.remove('done');
+                    return;
+                }
+
+                const sliceLen = Math.min(p.charCount, remaining);
+                const { html, hasCursor } = buildPartHTML(p.tokens, sliceLen);
+                p.el.innerHTML = html;
+                remaining -= sliceLen;
+
+                if (hasCursor) {
+                    activePartIndex = idx;
+                    p.el.classList.remove('done');
+                } else if (sliceLen === p.charCount) {
+                    p.el.classList.add('done');
+                }
+            });
+
+            if (finalize) {
+                partMeta.forEach((p) => {
+                    p.el.innerHTML = buildPartHTML(p.tokens, p.charCount).html;
+                    p.el.classList.add('done');
+                });
+            } else if (activePartIndex === -1 && count > 0 && count < totalChars) {
+                // Cursor at space between words
+                const lastShown = [...partMeta].reverse().find((p) => p.el.innerHTML.length > 0);
+                if (lastShown && !lastShown.el.querySelector('.type-cursor')) {
+                    lastShown.el.innerHTML += '<span class="type-cursor"></span>';
+                }
+            }
+        }
+
+        function stopSyncTimer() {
+            if (syncTimer) {
+                clearInterval(syncTimer);
+                syncTimer = null;
+            }
+        }
+
+        function startSyncedReading() {
+            stopSyncTimer();
+
+            const hasDuration = voiceAudio && Number.isFinite(voiceAudio.duration) && voiceAudio.duration > 0;
+
+            if (hasDuration) {
+                syncTimer = setInterval(() => {
+                    if (voiceAudio.paused || voiceAudio.ended) {
+                        if (voiceAudio.ended) {
+                            renderCharsUpTo(totalChars, true);
+                            stopSyncTimer();
+                        }
+                        return;
+                    }
+                    const effectiveDuration = Math.max(1, voiceAudio.duration * SYNC_TAIL_RATIO);
+                    const ratio = Math.min(1, voiceAudio.currentTime / effectiveDuration);
+                    const targetCount = Math.floor(ratio * totalChars);
+                    renderCharsUpTo(targetCount, false);
+                }, 70);
+            } else {
+                syncTimer = setInterval(() => {
+                    if (voiceAudio && !voiceAudio.paused) return;
+                    fallbackCharIndex += 1;
+                    renderCharsUpTo(fallbackCharIndex, false);
+                    if (fallbackCharIndex >= totalChars) {
+                        renderCharsUpTo(totalChars, true);
+                        stopSyncTimer();
+                    }
+                }, FALLBACK_MS_PER_CHAR);
+            }
+        }
+
+        function duckUnlockMusic(duck) {
+            if (!unlockMusic) return;
+            unlockMusic.volume = duck ? 0.16 : 1;
+        }
+
+        function syncVoiceButton(state) {
+            if (!voiceBtn) return;
+            if (state === 'playing') {
+                voiceBtn.textContent = '⏸️ Pause reading';
+                voiceStatus.textContent = 'Reading aloud — words appear in sync with your voice.';
+            } else if (state === 'paused') {
+                voiceBtn.textContent = '▶️ Resume reading';
+                voiceStatus.textContent = 'Paused — tap Resume when you continue speaking.';
+            } else if (state === 'done') {
+                voiceBtn.textContent = '🎙️ Start reading & type';
+                voiceStatus.textContent = 'Finished — tap Replay to read again.';
+            } else {
+                voiceBtn.textContent = '🎙️ Start reading & type';
+                voiceStatus.textContent = 'Tap "Start reading & type" when you are ready t
