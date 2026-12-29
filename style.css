@@ -536,6 +536,7 @@ body {
     scroll-snap-align: center;
     max-height: 62vh;
     overflow-y: auto;
+    scroll-behavior: smooth;
     padding: 4px 2px;
     text-align: left;
 }
@@ -622,4 +623,73 @@ body {
 .dot.active {
     background: #c9184a;
     transform: scale(1.2);
+}
+
+/* Mobile Tap Feedback & Voice Typewriter Controls */
+button,
+.nav-btn,
+.close-btn,
+.voice-btn,
+.music-btn,
+.open-btn {
+    -webkit-tap-highlight-color: transparent;
+}
+
+.voice-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.voice-btn {
+    background: #c9184a;
+    color: #fff;
+    border: none;
+    padding: 8px 15px;
+    border-radius: 999px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s ease, opacity 0.2s ease;
+}
+
+.voice-btn.secondary {
+    background: #fde8e4;
+    color: #c9184a;
+    border: 1px solid #f3c4cf;
+}
+
+.voice-btn:hover {
+    transform: translateY(-1px);
+}
+
+.voice-status {
+    font-size: 0.78rem;
+    color: #6d4c56;
+    width: 100%;
+    margin-top: 2px;
+}
+
+.type-word {
+    display: inline;
+}
+
+.type-cursor::after {
+    content: '|';
+    display: inline-block;
+    margin-left: 2px;
+    color: #c9184a;
+    animation: blinkCursor 0.75s infinite;
+}
+
+.type-cursor.done::after {
+    content: '';
+}
+
+@keyframes blinkCursor {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
 }
