@@ -57,8 +57,7 @@
             <line x1="32" y1="51" x2="32" y2="78" stroke="currentColor" stroke-width="2" />
             <line x1="20" y1="78" x2="44" y2="78" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
         </svg>
-
-        <svg class="wine-decor wine-right" viewBox="0 0 64 90" fill="none">
+<svg class="wine-decor wine-right" viewBox="0 0 64 90" fill="none">
             <path d="M16 14 H48 L43 44 C41 53 23 53 21 44 Z" stroke="currentColor" stroke-width="2" fill="rgba(201,24,74,0.14)" />
             <line x1="32" y1="51" x2="32" y2="78" stroke="currentColor" stroke-width="2" />
             <line x1="20" y1="78" x2="44" y2="78" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
@@ -118,8 +117,7 @@
                 <button class="open-btn" id="openBtn" type="button" disabled onclick="openLetter()">Locked 🔒</button>
             </div>
         </div>
-
-        <div class="countdown-box">
+ <div class="countdown-box">
             <div class="countdown-grid">
                 <div class="time-card"><span id="days">00</span><small>DAYS</small></div>
                 <div class="time-card"><span id="hours">00</span><small>HOURS</small></div>
@@ -146,12 +144,12 @@
             </div>
 
             <div class="slider" id="slider">
-                <div class="slide">
-                    <h3>Dearest Ayshu,</h3>
-                    <p>As the new year lights fill the sky tonight, my heart fills up thinking about our journey together. 🌟</p>
-                    <p>After all the distance between us, coming back together has made me love you even more deeply than before. Thank you for holding my hand and returning to me, and for giving our love a fresh start. You aren't just my love — you are my peace, my happiness, and the greatest gift life has given back to me.</p>
-                    <p>May 2027 be a celebration of our new beginning. I promise I will never let go of your hand again, and I will love you and hold you closer through every passing season.</p>
-                    <div class="signature">Happy New Year, My Love 🩵</div>
+                <div class="slide" id="letterSlide">
+                    <h3 id="letterHeading"></h3>
+                    <p id="letterP1"></p>
+                    <p id="letterP2"></p>
+                    <p id="letterP3"></p>
+                    <div class="signature" id="letterSignature"></div>
                 </div>
 
                 <div class="slide photo-slide">
@@ -171,9 +169,8 @@
             </div>
         </div>
     </div>
-
-    <script>
-        const targetTime = new Date(2026, 11, 29, 12, 24, 0).getTime();
+<script>
+        const targetTime = new Date(2026, 11, 29, 12, 32, 0).getTime();
         const openBtn = document.getElementById('openBtn');
         const lockLabel = document.getElementById('lockLabel');
         const statusNote = document.getElementById('statusNote');
@@ -190,11 +187,79 @@
         const musicBtn = document.getElementById('musicBtn');
         const musicNote = document.getElementById('musicNote');
 
+        const letterData = {
+            heading: 'Dearest Ayshu,',
+            paragraphs: [
+                'As the new year lights fill the sky tonight, my heart fills up thinking about our journey together. 🌟',
+                "After all the distance between us, coming back together has made me love you even more deeply than before. Thank you for holding my hand and returning to me, and for giving our love a fresh start. You aren't just my love — you are my peace, my happiness, and the greatest gift life has given back to me.",
+                'May 2027 be a celebration of our new beginning. I promise I will never let go of your hand again, and I will love you and hold you closer through every passing season.'
+            ],
+            signature: 'Happy New Year, My Love 🩵'
+        };
+
         let isUnlockedState = false;
         let isMusicPlaying = false;
-        let unlockAutoPlayAttempted = false;
+        let unlockAutoPlayStarted = false;
         let pendingUnlockAutoPlayOnTap = false;
         let currentSlide = 0;
+        let typingTimer = null;
+        let hasTypedLetter = false;
+
+        function stopTyping() {
+            if (typingTimer) {
+                clearTimeout(typingTimer);
+                typingTimer = null;
+            }
+        }
+
+        function startTypewriterLetter(forceRestart = false) {
+            if (hasTypedLetter && !forceRestart) return;
+            stopTyping();
+            hasTypedLetter = true;
+
+            const hEl = document.getElementById('letterHeading');
+            const pEls = [
+                document.getElementById('letterP1'),
+                document.getElementById('letterP2'),
+                document.getElementById('letterP3')
+            ];
+            const sEl = document.getElementById('letterSignature');
+
+            hEl.textContent = '';
+            pEls.forEach((el) => { el.textContent = ''; });
+            sEl.textContent = '';
+
+            const queue = [
+                { el: hEl, text: letterData.heading, speed: 42, pause: 260 },
+                { el: pEls[0], text: letterData.paragraphs[0], speed: 24, pause: 220 },
+                { el: pEls[1], text: letterData.paragraphs[1], speed: 22, pause: 260 },
+                { el: pEls[2], text: letterData.paragraphs[2], speed: 22, pause: 280 },
+                { el: sEl, text: letterData.signature, speed: 40, pause: 0 }
+            ];
+
+            let blockIdx = 0;
+            let charIdx = 0;
+
+            function step() {
+                if (!overlay.classList.contains('show')) return;
+                const current = queue[blockIdx];
+                if (!current) return;
+
+                if (charIdx < current.text.length) {
+                    current.el.textContent += current.text.charAt(charIdx);
+                    charIdx++;
+                    typingTimer = setTimeout(step, current.speed);
+                } else {
+                    blockIdx++;
+                    charIdx = 0;
+                    if (blockIdx < queue.length) {
+                        typingTimer = setTimeout(step, current.pause);
+                    }
+                }
+            }
+
+            step();
+        }
 
         function getActiveAudio() { return isUnlockedState ? unlockMusic : lockMusic; }
         function syncMusicUI(playing) {
@@ -216,19 +281,32 @@
                 return false;
             }
         }
-        async function switchToUnlockMusic(forcePlay = false) {
-            if (lockMusic) { lockMusic.pause(); lockMusic.currentTime = 0; }
-            if (unlockAutoPlayAttempted && !forcePlay && isMusicPlaying) return;
-            unlockAutoPlayAttempted = true;
+        async function autoPlayUnlockMusicOnZero() {
+            if (lockMusic) {
+                lockMusic.pause();
+                lockMusic.currentTime = 0;
+            }
+            if (!unlockMusic) return;
+            if (unlockAutoPlayStarted && !unlockMusic.paused) return;
+
+            unlockMusic.currentTime = 0;
             const ok = await playAudioElement(unlockMusic);
-            if (!ok) {
+            if (ok) {
+                unlockAutoPlayStarted = true;
+            } else {
                 pendingUnlockAutoPlayOnTap = true;
-                if (musicNote) musicNote.textContent = customMusicCaption;
+                if (musicNote) musicNote.textContent = 'Tap anywhere to play New Year song 🎵';
             }
         }
+
         document.addEventListener('pointerdown', () => {
-            if (pendingUnlockAutoPlayOnTap && isUnlockedState && !isMusicPlaying) playAudioElement(unlockMusic);
+            if (pendingUnlockAutoPlayOnTap && isUnlockedState && !isMusicPlaying) {
+                playAudioElement(unlockMusic).then((ok) => {
+                    if (ok) unlockAutoPlayStarted = true;
+                });
+            }
         }, { passive: true });
+
         async function toggleMusic() {
             const activeAudio = getActiveAudio();
             const otherAudio = isUnlockedState ? lockMusic : unlockMusic;
@@ -241,6 +319,7 @@
                 return;
             }
             const ok = await playAudioElement(activeAudio);
+            if (ok && isUnlockedState) unlockAutoPlayStarted = true;
             if (!ok && musicNote) musicNote.textContent = 'Audio unavailable in browser';
         }
 
@@ -264,7 +343,8 @@
                 confettiLayer.appendChild(piece);
             }
         }
-        function stopContinuousPopper() { if (confettiLayer) confettiLayer.classList.remove('active'); }
+
+function stopContinuousPopper() { if (confettiLayer) confettiLayer.classList.remove('active'); }
         function setSecretVisibility(isUnlocked) {
             secretElements.forEach((el) => el.classList.toggle('unlocked', isUnlocked));
             if (isUnlocked) startContinuousPopper(); else stopContinuousPopper();
@@ -283,11 +363,15 @@
                 openBtn.textContent = 'open ↗';
                 lockLabel.textContent = '✨ Unlocked for New Year!';
                 statusNote.textContent = 'Midnight has arrived — tap open to read your letter.';
-                if (justUnlocked) switchToUnlockMusic(false);
-                else if (!isMusicPlaying) syncMusicUI(false);
+                if (justUnlocked || !unlockAutoPlayStarted) {
+                    autoPlayUnlockMusicOnZero();
+                } else if (!isMusicPlaying) {
+                    syncMusicUI(false);
+                }
                 return;
             }
             isUnlockedState = false;
+            unlockAutoPlayStarted = false;
             setSecretVisibility(false);
             const days = Math.floor(diff / (1000 * 60 * 60 * 24));
             const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
@@ -308,9 +392,13 @@
             }
             overlay.classList.add('show');
             goToSlide(0);
-            switchToUnlockMusic(true);
+            startTypewriterLetter(true);
+            autoPlayUnlockMusicOnZero();
         }
-        function closeLetter() { overlay.classList.remove('show'); }
+        function closeLetter() {
+            stopTyping();
+            overlay.classList.remove('show');
+        }
         function goToSlide(index) {
             currentSlide = index;
             slider.scrollTo({ left: slider.clientWidth * index, behavior: 'smooth' });
