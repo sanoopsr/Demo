@@ -378,3 +378,68 @@
                 }
                 return;
             }
+
+            isUnlockedState = false;
+            unlockAutoPlayStarted = false;
+            setSecretVisibility(false);
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((diff / (1000 * 60)) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
+            document.getElementById('days').textContent = String(days).padStart(2, '0');
+            document.getElementById('hours').textContent = String(hours).padStart(2, '0');
+            document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
+            document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
+            openBtn.disabled = true;
+            openBtn.textContent = 'Locked 🔒';
+            if (unlockMusic && unlockMusic.paused && lockMusic) syncMusicUI(!lockMusic.paused);
+        }
+
+        function openLetter() {
+            userHasInteracted = true;
+            if (Date.now() < targetTime) {
+                statusNote.textContent = '🔒 Opens strictly at 12:00 AM on Jan 1, 2027.';
+                return;
+            }
+            overlay.classList.add('show');
+            goToSlide(0);
+            startTypewriterLetter();
+            forceUnlockMusicPlay(true);
+        }
+
+        function closeLetter() {
+            stopTyping();
+            overlay.classList.remove('show');
+        }
+
+        function goToSlide(index) {
+            currentSlide = index;
+            slider.scrollTo({ left: slider.clientWidth * index, behavior: 'smooth' });
+        }
+
+        let scrollTimer;
+        slider.addEventListener('scroll', () => {
+            clearTimeout(scrollTimer);
+            scrollTimer = setTimeout(() => {
+                const isSecond = slider.scrollLeft > slider.clientWidth / 2;
+                currentSlide = isSecond ? 1 : 0;
+                dot0.classList.toggle('active', !isSecond);
+                dot1.classList.toggle('active', isSecond);
+                swipeHint.textContent = isSecond ? '← Swipe right to read letter' : 'Swipe left for a surprise →';
+            }, 60);
+        });
+
+        window.addEventListener('resize', () => {
+            if (overlay.classList.contains('show')) slider.scrollLeft = slider.clientWidth * currentSlide;
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && overlay.classList.contains('show')) closeLetter();
+        });
+        lockMusic?.addEventListener('error', () => { if (!isUnlockedState && musicNote) musicNote.textContent = 'music.mp3 could not be loaded'; });
+        unlockMusic?.addEventListener('error', () => { if (isUnlockedState && musicNote) musicNote.textContent = 'file.mp3 could not be loaded'; });
+
+        updateCountdown();
+        setInterval(updateCountdown, 1000);
+    </script>
+</body>
+</html>
