@@ -128,3 +128,253 @@
             </div>
             <div class="until-text">until midnight</div>
             <p class="status-note" id="statusNote">Opens strictly at 12:00 AM on Jan 1, 2027.</p>
+        </div>
+
+        <div class="music-wrap">
+            <div class="controls-row">
+                <button class="music-btn" id="musicBtn" type="button" onclick="toggleMusic()">🎵 Play music</button>
+            </div>
+            <span class="music-note" id="musicNote">Hello ayshummaa💋🩵</span>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true" onclick="closeLetter()">
+        <div class="letter-modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <span class="swipe-hint" id="swipeHint">Swipe left for a surprise →</span>
+                <button class="close-btn" type="button" aria-label="Close" onclick="closeLetter()">×</button>
+            </div>
+
+            <div class="slider" id="slider">
+                <div class="slide" id="letterSlide">
+                    <h3 id="letterHeading"></h3>
+                    <p id="letterP1"></p>
+                    <p id="letterP2"></p>
+                    <p id="letterP3"></p>
+                    <div class="signature" id="letterSignature"></div>
+                </div>
+
+                <div class="slide photo-slide">
+                    <img class="letter-photo" id="letterPhoto" src="photo.jpg" alt="Ayshu memory photo" onerror="this.style.display='none'; document.getElementById('photoFallback').style.display='block';">
+                    <div class="photo-fallback" id="photoFallback"></div>
+                    <div class="photo-caption">Forever yours, Happy New Year ❤️</div>
+                </div>
+            </div>
+
+            <div class="slider-controls">
+                <button class="nav-btn" type="button" onclick="goToSlide(0)">← Letter</button>
+                <div class="dots">
+                    <span class="dot active" id="dot0"></span>
+                    <span class="dot" id="dot1"></span>
+                </div>
+                <button class="nav-btn" type="button" onclick="goToSlide(1)">Photo →</button>
+            </div>
+        </div>
+    </div>
+
+  <script>
+        const targetTime = new Date(2027, 0, 1, 0, 0, 0).getTime();
+        const openBtn = document.getElementById('openBtn');
+        const lockLabel = document.getElementById('lockLabel');
+        const statusNote = document.getElementById('statusNote');
+        const secretElements = document.querySelectorAll('.secret-reveal');
+        const confettiLayer = document.getElementById('confettiLayer');
+        const overlay = document.getElementById('overlay');
+        const slider = document.getElementById('slider');
+        const dot0 = document.getElementById('dot0');
+        const dot1 = document.getElementById('dot1');
+        const swipeHint = document.getElementById('swipeHint');
+        const customMusicCaption = 'Hello ayshummaa💋🩵';
+        const lockMusic = document.getElementById('bgMusic');
+        const unlockMusic = document.getElementById('unlockMusic');
+        const musicBtn = document.getElementById('musicBtn');
+        const musicNote = document.getElementById('musicNote');
+
+        const letterData = {
+            heading: 'Dearest Ayshu,',
+            paragraphs: [
+                'As the new year lights fill the sky tonight, my heart fills up thinking about our journey together. 🌟',
+                "After all the distance between us, coming back together has made me love you even more deeply than before. Thank you for holding my hand and returning to me, and for giving our love a fresh start. You aren't just my love — you are my peace, my happiness, and the greatest gift life has given back to me.",
+                'May 2027 be a celebration of our new beginning. I promise I will never let go of your hand again, and I will love you and hold you closer through every passing season.'
+            ],
+            signature: 'Happy New Year, My Love 🩵'
+        };
+
+        let isUnlockedState = false;
+        let isMusicPlaying = false;
+        let userHasInteracted = false;
+        let unlockAutoPlayStarted = false;
+        let pendingUnlockAutoPlay = false;
+        let currentSlide = 0;
+        let typingTimer = null;
+
+        function stopTyping() {
+            if (typingTimer) {
+                clearTimeout(typingTimer);
+                typingTimer = null;
+            }
+        }
+
+        function startTypewriterLetter() {
+            stopTyping();
+            const hEl = document.getElementById('letterHeading');
+            const pEls = [
+                document.getElementById('letterP1'),
+                document.getElementById('letterP2'),
+                document.getElementById('letterP3')
+            ];
+            const sEl = document.getElementById('letterSignature');
+            hEl.textContent = '';
+            pEls.forEach((el) => { el.textContent = ''; });
+            sEl.textContent = '';
+
+            const queue = [
+                { el: hEl, text: letterData.heading, speed: 42, pause: 260 },
+                { el: pEls[0], text: letterData.paragraphs[0], speed: 24, pause: 220 },
+                { el: pEls[1], text: letterData.paragraphs[1], speed: 22, pause: 260 },
+                { el: pEls[2], text: letterData.paragraphs[2], speed: 22, pause: 280 },
+                { el: sEl, text: letterData.signature, speed: 40, pause: 0 }
+            ];
+            let blockIdx = 0;
+            let charIdx = 0;
+
+            function step() {
+                if (!overlay.classList.contains('show')) return;
+                const current = queue[blockIdx];
+                if (!current) return;
+                if (charIdx < current.text.length) {
+                    current.el.textContent += current.text.charAt(charIdx);
+                    charIdx++;
+                    typingTimer = setTimeout(step, current.speed);
+                } else {
+                    blockIdx++;
+                    charIdx = 0;
+                    if (blockIdx < queue.length) typingTimer = setTimeout(step, current.pause);
+                }
+            }
+            step();
+        }
+
+        function getActiveAudio() { return isUnlockedState ? unlockMusic : lockMusic; }
+        function syncMusicUI(playing) {
+            isMusicPlaying = playing;
+            if (!musicBtn) return;
+            musicBtn.classList.toggle('playing', playing);
+            musicBtn.textContent = playing ? '⏸️ Pause music' : '🎵 Play music';
+        }
+
+        async function playAudioElement(audioEl, resetTime = false) {
+            if (!audioEl) return false;
+            try {
+                if (resetTime) audioEl.currentTime = 0;
+                await audioEl.play();
+                pendingUnlockAutoPlay = false;
+                syncMusicUI(true);
+                if (musicNote) musicNote.textContent = customMusicCaption;
+                return true;
+            } catch {
+                syncMusicUI(false);
+                return false;
+            }
+        }
+
+        async function forceUnlockMusicPlay(fromUserGesture = false) {
+            if (!unlockMusic) return false;
+            if (lockMusic && !lockMusic.paused) {
+                lockMusic.pause();
+                lockMusic.currentTime = 0;
+            }
+            const ok = await playAudioElement(unlockMusic, !unlockAutoPlayStarted);
+            if (ok) {
+                unlockAutoPlayStarted = true;
+                return true;
+            }
+            if (!fromUserGesture) {
+                pendingUnlockAutoPlay = true;
+                if (musicNote) musicNote.textContent = 'Browser blocked autoplay — tap to start 🎵';
+            }
+            return false;
+        }
+
+        function retryPendingAudio() {
+            userHasInteracted = true;
+            if (isUnlockedState && (pendingUnlockAutoPlay || !unlockAutoPlayStarted)) {
+                forceUnlockMusicPlay(true);
+            }
+        }
+
+        ['pointerdown', 'touchstart', 'click', 'keydown'].forEach((ev) => {
+            document.addEventListener(ev, retryPendingAudio, { passive: true });
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && isUnlockedState && !unlockAutoPlayStarted) {
+                forceUnlockMusicPlay(false);
+            }
+        });
+
+        async function toggleMusic() {
+            userHasInteracted = true;
+            const activeAudio = getActiveAudio();
+            const otherAudio = isUnlockedState ? lockMusic : unlockMusic;
+            if (otherAudio) otherAudio.pause();
+            if (!activeAudio) return;
+
+            if (!activeAudio.paused) {
+                activeAudio.pause();
+                pendingUnlockAutoPlay = false;
+                syncMusicUI(false);
+                return;
+            }
+            const ok = await playAudioElement(activeAudio, false);
+            if (ok && isUnlockedState) unlockAutoPlayStarted = true;
+            if (!ok && musicNote) musicNote.textContent = 'Audio unavailable in browser';
+        }
+
+        let confettiCreated = false;
+        function startContinuousPopper() {
+            if (!confettiLayer) return;
+            confettiLayer.classList.add('active');
+            if (confettiCreated) return;
+            confettiCreated = true;
+            const particles = ['🩵', '🎊', '🌝', '🐼', '✨', '💋', '💕'];
+            for (let i = 0; i < 34; i++) {
+                const piece = document.createElement('span');
+                piece.className = 'confetti-piece';
+                piece.textContent = particles[i % particles.length];
+                piece.style.left = `${Math.random() * 100}%`;
+                piece.style.fontSize = `${0.95 + Math.random() * 0.9}rem`;
+                piece.style.animationDuration = `${3.5 + Math.random() * 3.5}s`;
+                piece.style.animationDelay = `${Math.random() * 3}s`;
+                piece.style.setProperty('--drift', `${(Math.random() - 0.5) * 90}px`);
+                piece.style.setProperty('--spin', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540)}deg`);
+                confettiLayer.appendChild(piece);
+            }
+        }
+        function stopContinuousPopper() { if (confettiLayer) confettiLayer.classList.remove('active'); }
+        function setSecretVisibility(isUnlocked) {
+            secretElements.forEach((el) => el.classList.toggle('unlocked', isUnlocked));
+            if (isUnlocked) startContinuousPopper(); else stopContinuousPopper();
+        }
+
+        function updateCountdown() {
+            const diff = targetTime - Date.now();
+            if (diff <= 0) {
+                const justUnlocked = !isUnlockedState;
+                isUnlockedState = true;
+                document.getElementById('days').textContent = '00';
+                document.getElementById('hours').textContent = '00';
+                document.getElementById('minutes').textContent = '00';
+                document.getElementById('seconds').textContent = '00';
+                setSecretVisibility(true);
+                openBtn.disabled = false;
+                openBtn.textContent = 'open ↗';
+                lockLabel.textContent = '✨ Unlocked for New Year!';
+                statusNote.textContent = 'Midnight has arrived — tap open to read your letter.';
+
+                if (justUnlocked || !unlockAutoPlayStarted) {
+                    forceUnlockMusicPlay(userHasInteracted);
+                } else if (!isMusicPlaying && unlockMusic && !unlockMusic.paused) {
+                    syncMusicUI(true);
+                }
+                return;
+            }
